@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>昆蟲生理學名詞大師</title>
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --success-color: #00b894;
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-main: #2d3436;
+        }
+
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* 介面放大與美化 */
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        select, button {
+            padding: 12px 25px;
+            font-size: 1.1rem;
+            border-radius: 12px;
+            border: 1px solid #dfe6e9;
+            margin: 10px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        button {
+            background: white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+        }
+
+        .active-btn {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+        }
+
+        /* 單字卡放大與陰影 */
+        .card-container {
+            width: 500px;
+            height: 320px;
+            perspective: 1000px;
+            margin: 40px auto;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .card.is-flipped { transform: rotateY(180deg); }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 25px;
+            padding: 40px;
+            box-sizing: border-box;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+
+        .card-front {
+            background: white;
+            border: 2px solid #f1f2f6;
+        }
+
+        .card-front .word { font-size: 2.8rem; font-weight: bold; color: #2d3436; }
+
+        .card-back {
+            background: var(--primary-gradient);
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .card-back .definition { font-size: 2rem; line-height: 1.4; }
+
+        /* 拼字練習 */
+        .spelling-area {
+            padding: 40px;
+            background: #f8f9fa;
+            border-radius: 20px;
+        }
+
+        .spelling-area h2 { font-size: 2.2rem; color: #636e72; }
+
+        input[type="text"] {
+            width: 80%;
+            padding: 15px;
+            font-size: 1.5rem;
+            border-radius: 15px;
+            border: 3px solid #dfe6e9;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus { border-color: #74b9ff; }
+
+        /* 答對提示框 */
+        #success-toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: var(--success-color);
+            color: #fff;
+            text-align: center;
+            border-radius: 50px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1;
+            top: 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        #success-toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 1s; }
+
+        @keyframes fadein { from {top: 0; opacity: 0;} to {top: 30px; opacity: 1;} }
+        @keyframes fadeout { from {top: 30px; opacity: 1;} to {top: 0; opacity: 0;} }
+
+        @media (max-width: 600px) {
+            .card-container { width: 90vw; height: 250px; }
+            .card-front .word { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="success-toast">Excellent! 答對了 🎉</div>
+
+    <h1>普昆生理學單字特訓</h1>
+
+    <div class="container">
+        <div class="controls">
+            <select id="category-select" onchange="changeCategory()">
+                <option value="nervous">🧠 神經系統 (Nervous Systems)</option>
+                <option value="respiratory">🫁 呼吸系統 (Respiratory Systems)</option>
+                <option value="digestive">🥣 消化與排泄 (Digestive & Excretory)</option>
+                <option value="circulatory">❤️ 循環系統 (Circulatory Systems)</option>
+                <option value="reproductive">🥚 生殖系統 (Reproductive Systems)</option>
+                <option value="locomotor">🏃 運動與肌肉 (Locomotor Systems)</option>
+                <option value="endocrine">🧪 內分泌與蛻皮 (Endocrine & Molting)</option>
+            </select>
+        </div>
+
+        <div class="nav">
+            <button id="mode-flash" class="active-btn" onclick="setMode('flash')">單字卡模式</button>
+            <button id="mode-spell" onclick="setMode('spell')">拼字練習</button>
+        </div>
+
+        <div id="view-flash">
+            <div class="card-container" onclick="flipCard()">
+                <div class="card" id="flashcard">
+                    <div class="card-face card-front">
+                        <div class="word" id="word-en">Loading...</div>
+                    </div>
+                    <div class="card-face card-back">
+                        <div class="definition" id="word-zh">載入中...</div>
+                    </div>
+                </div>
+            </div>
+            <button onclick="prev()">⬅ Prev</button>
+            <button onclick="next()">Next ➡</button>
+        </div>
+
+        <div id="view-spell" style="display:none;">
+            <div class="spelling-area">
+                <h2 id="spell-hint">中文定義</h2>
+                <input type="text" id="spell-input" autocomplete="off" placeholder="請拼出英文專有名詞" onkeypress="handleEnter(event)">
+                <br><br>
+                <button class="active-btn" onclick="checkAnswer()">檢查答案</button>
+                <button onclick="showAnswer()">查看答案</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const db = {
+    nervous: [
+        {en: "Central nervous system", zh: "中樞神經系統"},
+        {en: "Visceral nervous system", zh: "內臟神經系統"},
+        {en: "Peripheral nervous system", zh: "周邊神經系統"},
+        {en: "Ventral nerve cord", zh: "腹神經索"},
+        {en: "Protocerebrum", zh: "前大腦"},
+        {en: "Deutocerebrum", zh: "後大腦"},
+        {en: "Tritocerebrum", zh: "第三大腦"},
+        {en: "Optic lobes", zh: "視葉"},
+        {en: "Corpora pedunculata", zh: "蕈狀體 / Mushroom body"},
+        {en: "Subesophageal ganglion", zh: "食道下神經球"},
+        {en: "Stomatogastric nervous system", zh: "胃神經系統"},
+        {en: "Frontal ganglion", zh: "前額神經球"},
+        {en: "Hypocerebral ganglion", zh: "腦下神經球"},
+        {en: "Mechanoreceptors", zh: "機械感受器"},
+        {en: "Chemoreceptors", zh: "化學感受器"},
+        {en: "Trichoid sensilla", zh: "毛狀感受器"},
+        {en: "Campaniform sensilla", zh: "鐘狀感受器"},
+        {en: "Chordotonal organs", zh: "弦音感受器 / 導音器"},
+        {en: "Scolopidia", zh: "導音管"},
+        {en: "Johnston’s organ", zh: "蔣氏器"},
+        {en: "Subgenual organs", zh: "膝下器"},
+        {en: "Tympanal organs", zh: "鼓膜聽器"},
+        {en: "Stemmata", zh: "側單眼 / Lateral ocelli"},
+        {en: "Dorsal ocelli", zh: "背單眼"},
+        {en: "Compound eyes", zh: "複眼"},
+        {en: "Ommatidia", zh: "小眼"}
+    ],
+    respiratory: [
+        {en: "Spiracle", zh: "氣孔"},
+        {en: "Taenidia", zh: "螺旋絲"},
+        {en: "Atrium", zh: "氣室"},
+        {en: "Trachea", zh: "氣管"},
+        {en: "Tracheoles", zh: "微氣管"},
+        {en: "Holopneustic", zh: "全氣孔型"},
+        {en: "Metapneustic", zh: "後氣孔型"},
+        {en: "Apneustic", zh: "無氣孔型"},
+        {en: "Air sacs", zh: "氣囊"},
+        {en: "Hydrofuge hairs", zh: "避水毛"},
+        {en: "Cutaneous respiration", zh: "體壁呼吸"},
+        {en: "Tracheal gills", zh: "氣管鰓"},
+        {en: "Plastron respiration", zh: "腹甲呼吸 / 氣膜呼吸"},
+        {en: "Spiracular gills", zh: "氣孔鰓"},
+        {en: "Brachial chamber", zh: "直腸鰓"}
+    ],
+    digestive: [
+        {en: "Foregut", zh: "前腸"},
+        {en: "Midgut", zh: "中腸"},
+        {en: "Hindgut", zh: "後腸"},
+        {en: "Pharynx", zh: "咽頭"},
+        {en: "Esophagus", zh: "食道"},
+        {en: "Crop", zh: "嗉囊"},
+        {en: "Proventriculus", zh: "前胃"},
+        {en: "Gastric caeca", zh: "胃盲囊"},
+        {en: "Peritrophic membrane", zh: "圍食膜"},
+        {en: "Malpighian tubules", zh: "馬氏管"},
+        {en: "Rectum", zh: "直腸"},
+        {en: "Ileum", zh: "迴腸"},
+        {en: "Colon", zh: "結腸"},
+        {en: "Pylorus", zh: "幽門"},
+        {en: "Salivary gland", zh: "唾腺"},
+        {en: "Anus", zh: "肛門"},
+        {en: "Goblet cells", zh: "杯狀細胞"},
+        {en: "Columnar cells", zh: "柱狀細胞"},
+        {en: "Regenerative cells", zh: "再生細胞"},
+        {en: "Rectal pads", zh: "直腸墊"},
+        {en: "Filter chamber", zh: "濾室"},
+        {en: "Cryptonephridial system", zh: "隱腎系統"}
+    ],
+    circulatory: [
+        {en: "Dorsal vessel", zh: "背血管"},
+        {en: "Aorta", zh: "主動脈"},
+        {en: "Heart", zh: "心臟"},
+        {en: "Alary muscles", zh: "翼狀肌"},
+        {en: "Ostia", zh: "心管缝 / 心孔"},
+        {en: "Dorsal diaphragm", zh: "背隔膜"},
+        {en: "Ventral diaphragm", zh: "腹隔膜"},
+        {en: "Hemolymph", zh: "血淋巴"},
+        {en: "Accessory pulsatile organs", zh: "副搏動器"},
+        {en: "Prohemocytes", zh: "原血細胞"},
+        {en: "Plasmatocytes", zh: "漿細胞"},
+        {en: "Granulocytes", zh: "顆粒細胞"},
+        {en: "Spherulocytes", zh: "圓血細胞"},
+        {en: "Adipohemocytes", zh: "脂血細胞"},
+        {en: "Oenocytoids", zh: "絳色細胞"},
+        {en: "Coagulocytes", zh: "凝血細胞"}
+    ],
+    reproductive: [
+        {en: "Terminal filament", zh: "端韌帶"},
+        {en: "Ovariole", zh: "微卵管"},
+        {en: "Spermatheca", zh: "儲精囊"},
+        {en: "Accessory glands", zh: "生殖副腺"},
+        {en: "Calyx", zh: "卵萼"},
+        {en: "Lateral oviduct", zh: "側輸卵管"},
+        {en: "Common oviduct", zh: "總輸卵管"},
+        {en: "Genital chamber", zh: "生殖腔"},
+        {en: "Vagina", zh: "陰道"},
+        {en: "Germarium", zh: "生殖原質部"},
+        {en: "Vitellarium", zh: "卵黃部"},
+        {en: "Panoistic ovariole", zh: "無營養細胞型微卵管"},
+        {en: "Meroistic ovariole", zh: "有營養細胞型微卵管"},
+        {en: "Telotrophic ovariole", zh: "營養細胞端集型微卵管"},
+        {en: "Polytrophic ovariole", zh: "營養細胞交互間列型微卵管"},
+        {en: "Nurse cells", zh: "營養細胞"},
+        {en: "Testis", zh: "精巢"},
+        {en: "Vas deferens", zh: "輸精管"},
+        {en: "Ejaculatory duct", zh: "射精管"},
+        {en: "Seminal vesicle", zh: "精囊"}
+    ],
+    locomotor: [
+        {en: "Basalar muscle", zh: "翅基肌"},
+        {en: "Subalar muscle", zh: "翅下肌"},
+        {en: "Third axillary muscle", zh: "第三翅鍵肌"},
+        {en: "Dorsoventral muscles", zh: "背腹肌"},
+        {en: "Dorsal longitudinal muscles", zh: "背縱走肌"},
+        {en: "Phragmata", zh: "懸骨"},
+        {en: "Pleurosternal muscles", zh: "側板腹板肌"},
+        {en: "Pleurotergal muscles", zh: "側板背板肌"}
+    ],
+    endocrine: [
+        {en: "Prothoracic glands", zh: "前胸腺"},
+        {en: "Corpora cardiaca", zh: "心臟內泌體"},
+        {en: "Corpora allata", zh: "咽喉側腺"},
+        {en: "Neurosecretory cells", zh: "神經分泌細胞"},
+        {en: "Ecdysone", zh: "蛻皮激素 / Ecdysteroids"},
+        {en: "Juvenile Hormone", zh: "保幼激素"},
+        {en: "Ring gland", zh: "環狀腺"},
+        {en: "PTTH", zh: "促前胸腺激素"},
+        {en: "PBAN", zh: "費洛蒙生物合成活化神經肽"},
+        {en: "ETH", zh: "觸發蛻皮激素"},
+        {en: "Eclosion hormone", zh: "羽化激素"},
+        {en: "Bursicon", zh: "留翅激素 / 硬化激素"},
+        {en: "Adipokinetic hormone", zh: "脂動激素 / AKH"},
+        {en: "Apolysis", zh: "脫皮 / 真皮脫離"},
+        {en: "Ecdysis", zh: "蛻皮"},
+        {en: "Exuvial space", zh: "蛻皮腔"},
+        {en: "Molting fluid", zh: "蛻皮液"}
+    ]
+};
+
+    let currentList = db.nervous;
+    let index = 0;
+
+    function changeCategory() {
+        const cat = document.getElementById('category-select').value;
+        currentList = db[cat];
+        index = 0;
+        updateUI();
+    }
+
+    function updateUI() {
+        const item = currentList[index];
+        document.getElementById('word-en').innerText = item.en;
+        document.getElementById('word-zh').innerText = item.zh;
+        document.getElementById('spell-hint').innerText = item.zh;
+        document.getElementById('spell-input').value = "";
+        document.getElementById('flashcard').classList.remove('is-flipped');
+    }
+
+    function flipCard() { document.getElementById('flashcard').classList.toggle('is-flipped'); }
+    function next() { index = (index + 1) % currentList.length; updateUI(); }
+    function prev() { index = (index - 1 + currentList.length) % currentList.length; updateUI(); }
+
+    function setMode(mode) {
+        document.getElementById('view-flash').style.display = mode === 'flash' ? 'block' : 'none';
+        document.getElementById('view-spell').style.display = mode === 'spell' ? 'block' : 'none';
+        document.getElementById('mode-flash').className = mode === 'flash' ? 'active-btn' : '';
+        document.getElementById('mode-spell').className = mode === 'spell' ? 'active-btn' : '';
+    }
+
+    function checkAnswer() {
+        const input = document.getElementById('spell-input').value.trim().toLowerCase();
+        const correct = currentList[index].en.toLowerCase();
+        if (input === correct) {
+            showToast();
+            setTimeout(next, 1200);
+        } else {
+            document.getElementById('spell-input').style.borderColor = "#ff7675";
+            setTimeout(() => document.getElementById('spell-input').style.borderColor = "#dfe6e9", 500);
+        }
+    }
+
+    function handleEnter(e) { if (e.key === 'Enter') checkAnswer(); }
+
+    function showAnswer() {
+        document.getElementById('spell-input').value = currentList[index].en;
+    }
+
+    function showToast() {
+        const t = document.getElementById('success-toast');
+        t.className = "show";
+        setTimeout(() => { t.className = t.className.replace("show", ""); }, 1500);
+    }
+
+    updateUI();
+</script>
+</body>
+</html>
